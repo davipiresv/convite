@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Convite de Natal</title>
-<meta name="claude:search" content="Convite de Natal interativo e bem-humorado para um encontro. A pessoa responde sim ou não, e o botão não foge do cursor ou do dedo. Depois do sim, um quiz de três perguntas pede dia, horário e WhatsApp, e a resposta sai pronta para enviar. Visual vermelho com um grande presente ilustrado e neve.">
+<meta name="claude:search" content="Convite de Natal interativo e bem-humorado para um encontro. A pessoa responde sim ou não, e o botão não foge do cursor ou do dedo. Depois do sim, um quiz de duas perguntas pede dia e horário, e uma página de obrigado com contagem regressiva abre o WhatsApp com a resposta pronta. Visual vermelho com um grande presente ilustrado e neve.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Yeseva+One&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#a30f2b;--deep:#7c0820;--ink:#fff4ef;--pink:#ffc2cc;--green:#0d4a35}
@@ -68,49 +68,41 @@ small{font-size:14px;color:var(--pink)}
 .days button,.times button{padding:8px 0;min-height:60px;background:var(--deep);color:var(--ink);border-radius:10px;font-size:18px}
 .days span{display:block;font-size:13px;font-weight:400}
 [aria-pressed=true]{background:var(--ink)!important;color:var(--deep)!important}
-.steps{display:grid;grid-template-columns:repeat(3,56px);gap:8px;justify-content:center;font-size:15px}
+.steps{display:grid;grid-template-columns:repeat(2,56px);gap:8px;justify-content:center;font-size:15px}
 .steps i{height:6px;border-radius:3px;background:var(--deep)}.steps i.on{background:var(--pink)}
 .steps span{grid-column:1/-1}
 label{display:flex;gap:12px;align-items:center}
 input{font:16px Figtree,system-ui,sans-serif;min-height:52px;padding:8px 14px;border:0;border-radius:10px;background:var(--deep);color:var(--ink)}
-input::placeholder{color:var(--pink);opacity:1}
-#fone{width:100%;max-width:320px;font-size:20px;text-align:center}
 button:disabled{opacity:.5;cursor:default}
 .quiz .gift{width:min(42vw,22vh,180px)}
 @keyframes step{from{opacity:0;transform:translateX(28px)}}
 .quiz section{animation:step .3s ease-out}
 </style>
 <section id="day" hidden>
-<div class="steps"><i class="on"></i><i></i><i></i><span>Pergunta 1 de 3</span></div>
+<div class="steps"><i class="on"></i><i></i><span>Pergunta 1 de 2</span></div>
 <h1 tabindex="-1">Melhor presente do ano. Que dia você pode?</h1>
 <div class="days" id="days"></div>
 <button class="alt" data-go="ask">Voltar</button>
 </section>
 
 <section id="hour" hidden>
-<div class="steps"><i class="on"></i><i class="on"></i><i></i><span>Pergunta 2 de 3</span></div>
+<div class="steps"><i class="on"></i><i class="on"></i><span>Pergunta 2 de 2</span></div>
 <h1 tabindex="-1">E que horas fica bom?</h1>
 <p id="chosen"></p>
 <div class="times" id="times"></div>
 <label for="other">Outro horário <input type="time" id="other"></label>
-<div class="row"><button class="alt" data-go="day">Voltar</button><button id="next" disabled>Continuar</button></div>
-</section>
-
-<section id="tel" hidden>
-<div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i><span>Pergunta 3 de 3</span></div>
-<h1 tabindex="-1">Última: qual é o seu WhatsApp?</h1>
-<input type="tel" id="fone" aria-label="Seu WhatsApp" inputmode="tel" autocomplete="tel-national" maxlength="20" placeholder="(DDD) número">
-<small>Opcional. Vai junto na resposta que você me enviar.</small>
-<div class="row"><button class="alt" data-go="hour">Voltar</button><button id="ok">Marcar convite</button></div>
+<div class="row"><button class="alt" data-go="day">Voltar</button><button id="next" disabled>Marcar convite</button></div>
 </section>
 
 <section id="done" hidden>
-<h1 tabindex="-1">Convite marcado</h1>
+<h1 tabindex="-1">Obrigado pelo sim!</h1>
 <style>#when{font:400 clamp(23px,6vw,30px)/1.25 "Yeseva One",Georgia,serif;background:var(--ink);color:var(--deep);border-radius:16px;padding:20px 26px}</style>
 <p id="when"></p>
 <p><b>O lugar eu escolho, e acho que vou acertar em cheio.</b></p>
-<p>Falta só me avisar: o botão já abre a nossa conversa no WhatsApp, é só enviar.</p>
-<div class="row"><a class="go" id="wa" target="_blank" rel="noopener">Enviar no WhatsApp</a><button class="alt" id="copy">Copiar resposta</button></div>
+<style>#num{font:400 64px/1 "Yeseva One",Georgia,serif;color:var(--pink)}</style>
+<div id="num" aria-hidden="true">3</div>
+<p id="wait" role="status">Você vai ser redirecionada para o nosso WhatsApp. Aí é só enviar.</p>
+<div class="row"><a class="go" id="wa" target="_blank" rel="noopener">Abrir o WhatsApp agora</a><button class="alt" id="copy">Copiar resposta</button></div>
 <div class="row"><a id="cal" target="_blank" rel="noopener" style="color:inherit;padding:10px">Pôr na agenda</a><a href="#" id="back" style="color:inherit;padding:10px">Trocar dia ou horário</a></div>
 </section>
 
@@ -123,16 +115,16 @@ button:disabled{opacity:.5;cursor:default}
 <script>
 {
 const $=i=>document.getElementById(i);
-let s={v:'ask',d:'',t:'',w:''},n=0,last=0,tx=0,ty=0;
+let s={v:'ask',d:'',t:''},n=0,last=0,tx=0,ty=0;
 const pad=x=>String(x).padStart(2,'0');
 $('snow').innerHTML=Array.from({length:22},(_,i)=>{const z=3+i%4*1.6;return `<i class="flake" style="left:${i*37%100}%;width:${z}px;height:${z}px;animation-duration:${9+i%6*2}s;animation-delay:-${i*1.7}s"></i>`}).join('');
 const now=new Date();
 $('days').innerHTML=Array.from({length:14},(_,i)=>{const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1+i);return `<button data-d="${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}" aria-label="${d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}"><span>${d.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','')}</span>${d.getDate()}</button>`}).join('');
 $('times').innerHTML=['11:00','15:00','16:00','17:00','18:00','19:00','20:00','21:00'].map(t=>`<button data-t="${t}">${t}</button>`).join('');
 const show=focus=>{
-  for(const v of['ask','day','hour','tel','done','nope'])$(v).hidden=v!==s.v;
+  for(const v of['ask','day','hour','done','nope'])$(v).hidden=v!==s.v;
   $('gift').classList.toggle('open',!['ask','nope'].includes(s.v));
-  document.body.classList.toggle('quiz',['day','hour','tel'].includes(s.v));
+  document.body.classList.toggle('quiz',['day','hour'].includes(s.v));
   document.querySelectorAll('[data-d]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===s.d));
   document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===s.t));
   $('next').disabled=!s.t;
@@ -142,14 +134,26 @@ const show=focus=>{
     const day=a.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
     const f=x=>`${x.getFullYear()}${pad(x.getMonth()+1)}${pad(x.getDate())}T${pad(x.getHours())}${pad(x.getMinutes())}00`;
     $('when').textContent=`${day[0].toUpperCase()+day.slice(1)}, às ${s.t}`;
-    s.msg=`Aceito ser seu presente de Natal! Convite marcado: ${day}, às ${s.t}.`+(s.w?` Meu WhatsApp: ${s.w}`:'');
+    s.msg=`Aceito ser seu presente de Natal! Convite marcado: ${day}, às ${s.t}.`;
     $('wa').href='https://wa.me/5531998343598?text='+encodeURIComponent(s.msg);
     $('cal').href=`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('Nosso encontro')}&dates=${f(a)}/${f(b)}`;
     $('copy').textContent='Copiar resposta';
   }
   if(focus){scrollTo(0,0);$(s.v).querySelector('h1').focus({preventScroll:true})}
 };
-const go=v=>{s.v=v;show(true)};
+let timer=0;
+const stop=()=>{clearInterval(timer);timer=0;$('num').hidden=true;$('wait').textContent='Falta só enviar a mensagem no WhatsApp para confirmar.'};
+const count=()=>{
+  let k=3;clearInterval(timer);
+  $('num').hidden=false;$('num').textContent=k;
+  $('wait').textContent='Você vai ser redirecionada para o nosso WhatsApp. Aí é só enviar.';
+  timer=setInterval(()=>{
+    if(--k){$('num').textContent=k;return}
+    stop();
+    if(self===top)location.href=$('wa').href;
+  },1000);
+};
+const go=v=>{stop();s.v=v;show(true);if(v==='done')count()};
 const lines=['Opa, escorregou.','Esse botão está com um bug. Ou não.','Quase!','O outro botão funciona bem melhor.','Você é persistente. Gostei.'];
 const MAX=6;
 const flee=e=>{
@@ -173,17 +177,15 @@ $('no').addEventListener('pointerdown',flee);
 $('no').addEventListener('click',e=>{if(e.detail===0||(n>=MAX&&Date.now()-last>450))go('nope')});
 $('yes').onclick=()=>go('day');
 $('again').onclick=()=>go('ask');
+$('done').addEventListener('click',e=>{if(e.target.closest('a,button'))stop()});
 $('back').onclick=e=>{e.preventDefault();go('day')};
 $('days').onclick=e=>{const b=e.target.closest('button');if(b){s.d=b.dataset.d;show();setTimeout(()=>s.v==='day'&&go('hour'),280)}};
-$('times').onclick=e=>{const b=e.target.closest('button');if(b){s.t=b.dataset.t;$('other').value='';show();setTimeout(()=>s.v==='hour'&&go('tel'),280)}};
+$('times').onclick=e=>{const b=e.target.closest('button');if(b){s.t=b.dataset.t;$('other').value='';show();setTimeout(()=>s.v==='hour'&&go('done'),280)}};
 $('other').oninput=e=>{s.t=e.target.value;show()};
-$('fone').oninput=e=>{s.w=e.target.value.trim()};
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
-$('next').onclick=()=>go('tel');
-$('fone').onkeydown=e=>{if(e.key==='Enter')go('done')};
-$('ok').onclick=()=>go('done');
+$('next').onclick=()=>go('done');
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(s.msg);$('copy').textContent='Copiado'}catch{$('copy').textContent='Não deu para copiar'}};
-const start=d=>{if(d&&d.v){s={w:'',...d};if(!$(s.v))s.v='day'}$('fone').value=s.w;show()};
+const start=d=>{if(d&&d.v){s=d;if(!$(s.v))s.v='day'}show()};
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>s);
 hot?.ready?hot.ready(start):start(hot?.data);
